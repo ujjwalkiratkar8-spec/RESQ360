@@ -1,0 +1,30 @@
+[build]
+  publish = "."
+
+# Transparent proxy for IP geolocation on Netlify (bypasses CORS & gives instant location)
+[[redirects]]
+  from = "/api/ip-location"
+  to = "https://get.geojs.io/v1/ip/geo.json"
+  status = 200
+  force = true
+
+# Route fallback for PWA navigation
+[[redirects]]
+  from = "/app"
+  to = "/index.html"
+  status = 200
+
+# Security and caching headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Never cache service worker so updates arrive immediately
+[[headers]]
+  for = "/service-worker.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"

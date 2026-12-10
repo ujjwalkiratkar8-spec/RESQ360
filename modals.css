@@ -1,0 +1,256 @@
+/* ============================================================================
+   ResQ360 - Modals, Dialogs & Telemetry Overlays (css/modals.css)
+   ============================================================================ */
+
+/* 1. MISSING MODAL BACKDROP DEFINITION (PART 1 BUG 8) */
+.modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Standard Cross-Browser Modal Entrance Animation (replaces unsupported Tailwind animate-in/zoom-in) */
+.modal-enter,
+.animate-modal-enter {
+    animation: modal-enter-anim 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes modal-enter-anim {
+    0% {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Visible Focus-Visible Accessibility Ring (WCAG 2.1 AA) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid #3b82f6 !important;
+    outline-offset: 2px !important;
+}
+
+/* 2. FLOATING MOVEMENT TELEMETRY HUD OVERLAY */
+.movement-telemetry-hud {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 400;
+    pointer-events: none;
+}
+
+.movement-telemetry-hud > * {
+    pointer-events: auto;
+}
+
+.hud-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #10b981;
+    box-shadow: 0 0 8px #10b981;
+    animation: status-pulse 1.8s infinite;
+}
+
+@keyframes status-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* 3. ACTIVE SOS SCREEN FLASH & STROBE */
+.sos-active-strobe {
+    animation: screen-strobe 0.7s infinite alternate ease-in-out;
+}
+
+@keyframes screen-strobe {
+    0% {
+        box-shadow: inset 0 0 50px 15px rgba(239, 68, 68, 0.65);
+    }
+    100% {
+        box-shadow: inset 0 0 120px 40px rgba(239, 68, 68, 0.95);
+    }
+}
+
+/* 4. COUNTDOWN CIRCLE ANIMATION */
+.countdown-circle-svg {
+    transform: rotate(-90deg);
+}
+
+.countdown-circle-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 6;
+}
+
+.countdown-circle-bar {
+    fill: none;
+    stroke: #ef4444;
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear;
+}
+
+/* ============================================================================
+   5. TACTICAL SECURITY PIN & VAULT KEYPAD STYLES
+   ============================================================================ */
+
+.pin-digit-dots-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin: 18px 0;
+}
+
+.pin-digit-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--border-primary);
+    background: var(--bg-card-subtle);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pin-digit-dot.filled {
+    background: #3b82f6;
+    border-color: #60a5fa;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.7);
+    transform: scale(1.15);
+}
+
+.pin-digit-dot.danger-filled {
+    background: #ef4444;
+    border-color: #f87171;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.7);
+    transform: scale(1.15);
+}
+
+/* Tactical Numeric Keypad */
+.pin-numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 280px;
+    margin: 0 auto;
+}
+
+.pin-key-btn {
+    aspect-ratio: 1;
+    min-height: 48px;
+    min-width: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
+    font-weight: 800;
+    font-size: 1.25rem;
+    font-family: var(--font-mono, monospace);
+    transition: all 0.15s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.pin-key-btn:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border-highlight);
+    transform: translateY(-2px);
+}
+
+.pin-key-btn:active {
+    transform: scale(0.92);
+    background: #3b82f6;
+    color: #ffffff;
+    border-color: #60a5fa;
+}
+
+.pin-key-btn.danger-action:active {
+    background: #ef4444;
+    border-color: #f87171;
+}
+
+.pin-key-btn .key-subtext {
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: -2px;
+}
+
+/* Shake Animation on Wrong PIN */
+.shake-element {
+    animation: shake-anim 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shake-anim {
+    10%, 90% { transform: translate3d(-2px, 0, 0); }
+    20%, 80% { transform: translate3d(4px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+    40%, 60% { transform: translate3d(6px, 0, 0); }
+}
+
+/* ============================================================================
+   6. SAFETY TOOLKIT STYLES
+   ============================================================================ */
+
+.toolkit-tab-btn {
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
+}
+
+.toolkit-tab-btn:hover {
+    border-color: var(--border-highlight);
+    color: var(--text-primary);
+}
+
+.toolkit-tab-btn.active-tab {
+    background: #059669;
+    border-color: #10b981;
+    color: #ffffff;
+}
+
+/* ============================================================================
+   7. PREFERS-REDUCED-MOTION ACCESSIBILITY (PART 1 BUG 8)
+   Replaces screen strobe, ripple wave, and aggressive pulses with static styles
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .sos-active-strobe {
+        animation: none !important;
+        box-shadow: inset 0 0 70px 25px rgba(239, 68, 68, 0.85) !important;
+    }
+
+    .btn-ripple-wave {
+        display: none !important;
+    }
+
+    .hud-pulse-dot,
+    .animate-bounce,
+    .animate-pulse,
+    .animate-ping,
+    .animate-spin,
+    .shake-element {
+        animation: none !important;
+    }
+}

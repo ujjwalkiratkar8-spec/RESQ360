@@ -1,0 +1,348 @@
+/* ============================================================================
+   ResQ360 - Google Maps Navigation Puck & Map Markers (css/map-markers.css)
+   ============================================================================ */
+
+/* 0. LEAFLET MAP CONTAINER & DIMENSIONS */
+#map {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 380px !important;
+    position: relative;
+    z-index: 10;
+    border-radius: 1rem;
+    background-color: var(--bg-secondary);
+}
+
+.leaflet-container {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 380px !important;
+    font-family: inherit !important;
+    background-color: var(--bg-secondary) !important;
+    border-radius: 1rem;
+}
+
+/* Tactical Dark Tile Filters (No API Key Required, Zero Watermarks) */
+[data-theme="dark"] .leaflet-tile {
+    filter: brightness(0.65) invert(1) contrast(2.6) hue-rotate(200deg) saturate(0.3);
+}
+
+[data-theme="oled"] .leaflet-tile {
+    filter: brightness(0.45) invert(1) contrast(3.5) grayscale(1);
+}
+
+[data-theme="stealth"] .leaflet-tile {
+    filter: brightness(0.65) invert(1) contrast(2.8) hue-rotate(95deg) saturate(1.8);
+}
+
+[data-theme="light"] .leaflet-tile {
+    filter: brightness(0.96) contrast(1.05);
+}
+
+/* 1. GOOGLE MAPS USER NAVIGATION PUCK */
+
+.custom-user-marker-container {
+    position: relative;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 60px !important;
+    height: 60px !important;
+    background: transparent !important;
+    border: none !important;
+    overflow: visible !important;
+    z-index: 99999 !important;
+    transition: transform 0.05s linear;
+}
+
+.leaflet-marker-icon.custom-user-marker-container {
+    background: transparent !important;
+    border: none !important;
+    overflow: visible !important;
+}
+
+/* User Live Pin "YOU" Badge */
+.user-live-pin-pill {
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    font-family: inherit;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5), 0 0 8px rgba(37, 99, 235, 0.6);
+    border: 1.5px solid #ffffff;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.user-live-pin-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #38bdf8;
+    box-shadow: 0 0 6px #38bdf8;
+    animation: live-pin-pulse 1.2s infinite ease-in-out;
+}
+
+@keyframes live-pin-pulse {
+    0%, 100% { transform: scale(0.85); opacity: 0.7; }
+    50% { transform: scale(1.3); opacity: 1; }
+}
+
+/* Google Maps Blue Field of View Radar / Light Beam */
+.gmaps-view-cone {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    top: -30px;
+    left: -30px;
+    pointer-events: none;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    transform-origin: center center;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 1;
+}
+
+.gmaps-view-beam {
+    width: 120px;
+    height: 60px;
+    background: radial-gradient(ellipse at bottom, rgba(66, 133, 244, 0.5) 0%, rgba(66, 133, 244, 0.2) 50%, rgba(66, 133, 244, 0) 80%);
+    clip-path: polygon(50% 100%, 0% 0%, 100% 0%);
+    transform-origin: bottom center;
+}
+
+/* Google Maps Outer Halo Pulse */
+.gmaps-halo-ring {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: rgba(66, 133, 244, 0.45);
+    animation: gmaps-pulse 2s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 2;
+}
+
+/* Google Maps Navigation Puck Body (Smoothly rotates towards heading) */
+.gmaps-puck-body {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center center;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 5;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+/* Navigation 3D Chevron Arrow (when moving) */
+.gmaps-chevron {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Classic Dot (when stationary) */
+.gmaps-dot {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #1a73e8;
+    border: 3.5px solid #ffffff;
+    box-shadow: 0 0 16px rgba(26, 115, 232, 1), 0 2px 6px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.gmaps-dot-inner {
+    width: 7px;
+    height: 7px;
+    background-color: #ffffff;
+    border-radius: 50%;
+}
+
+@keyframes gmaps-pulse {
+    0% { transform: scale(0.6); opacity: 0.95; }
+    100% { transform: scale(2.5); opacity: 0; }
+}
+
+@keyframes heading-pulse {
+    0% { transform: translateY(0) scale(0.95); opacity: 0.85; }
+    100% { transform: translateY(-2px) scale(1.1); opacity: 1; }
+}
+
+/* 2. CUSTOM EMERGENCY FACILITY MARKERS (POLICE, FIRE, MEDICAL) */
+
+.custom-facility-pin-container {
+    background: transparent !important;
+    border: none !important;
+    overflow: visible !important;
+}
+
+.facility-marker-pin {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 255, 255, 0.2);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+}
+
+.facility-marker-pin:hover {
+    transform: scale(1.22) translateY(-4px);
+    z-index: 1000 !important;
+}
+
+.facility-marker-pin.police {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(37, 99, 235, 0.5);
+}
+
+.facility-marker-pin.fire {
+    background: linear-gradient(135deg, #9a3412, #ea580c);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(234, 88, 12, 0.5);
+}
+
+.facility-marker-pin.medical {
+    background: linear-gradient(135deg, #9f1239, #e11d48);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(225, 29, 72, 0.5);
+}
+
+.facility-marker-pin .facility-marker-arrow {
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid #ffffff;
+}
+
+.facility-marker-pin.police .facility-marker-arrow {
+    border-top-color: #2563eb;
+}
+
+.facility-marker-pin.fire .facility-marker-arrow {
+    border-top-color: #ea580c;
+}
+
+.facility-marker-pin.medical .facility-marker-arrow {
+    border-top-color: #e11d48;
+}
+
+.facility-marker-pulse {
+    position: absolute;
+    inset: -6px;
+    border-radius: 18px;
+    border: 2px solid currentColor;
+    opacity: 0;
+    animation: marker-beacon 2s infinite ease-out;
+    pointer-events: none;
+}
+
+.facility-marker-pin.police .facility-marker-pulse {
+    border-color: #60a5fa;
+}
+
+.facility-marker-pin.fire .facility-marker-pulse {
+    border-color: #fb923c;
+}
+
+.facility-marker-pin.medical .facility-marker-pulse {
+    border-color: #f43f5e;
+}
+
+@keyframes marker-beacon {
+    0% { transform: scale(0.9); opacity: 0.8; }
+    100% { transform: scale(1.5); opacity: 0; }
+}
+
+.facility-marker-badge {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px -2px rgba(0, 0, 0, 0.4);
+    border: 2px solid #ffffff;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.facility-marker-badge:hover {
+    transform: scale(1.2) translateY(-4px);
+    z-index: 1000 !important;
+}
+
+.marker-police {
+    background: linear-gradient(135deg, #1e40af, #3b82f6);
+}
+.marker-fire {
+    background: linear-gradient(135deg, #c2410c, #f97316);
+}
+.marker-medical {
+    background: linear-gradient(135deg, #b91c1c, #ef4444);
+}
+
+/* 3. LEAFLET POPUP STYLING */
+
+.leaflet-popup-content-wrapper {
+    background: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.5) !important;
+    border: 1px solid var(--border-primary) !important;
+    padding: 4px !important;
+}
+
+.leaflet-popup-tip {
+    background: var(--bg-secondary) !important;
+}
+
+.badge-police { background-color: #dbeafe; color: #1e40af; }
+.badge-fire { background-color: #ffedd5; color: #c2410c; }
+.badge-medical { background-color: #fee2e2; color: #b91c1c; }
+
+/* Light mode specific popup badges */
+[data-theme="light"] .badge-police { background-color: #e0e7ff; color: #3730a3; }
+[data-theme="light"] .badge-fire { background-color: #ffedd5; color: #9a3412; }
+[data-theme="light"] .badge-medical { background-color: #fee2e2; color: #991b1b; }
+
+/* 4. EMERGENCY ROUTE POLYLINE ANIMATION */
+
+.emergency-route-line {
+    animation: dash-move 1.2s linear infinite;
+}
+
+@keyframes dash-move {
+    to {
+        stroke-dashoffset: -32;
+    }
+}

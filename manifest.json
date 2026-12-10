@@ -1,0 +1,24 @@
+{
+  "name": "ResQ360 - Emergency Response Hub",
+  "short_name": "ResQ360",
+  "description": "Instant Emergency Response, Live GPS Location & Nearby Police, Fire, and Hospital Locator",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070c18",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%23dc2626'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='55'>🚨</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%23dc2626'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='55'>🚨</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

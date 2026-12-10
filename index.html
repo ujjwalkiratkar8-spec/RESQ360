@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ResQ360 - Professional Emergency Response & Tactical Location Hub</title>
+    
+    <!-- Pinned Exact Tailwind CSS CDN (v3.4.16) -->
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <script>
+        tailwind.config = {
+            darkMode: ['class', '[data-theme="dark"]'],
+            theme: {
+                extend: {
+                    colors: {
+                        emergency: {
+                            police: '#2563eb',
+                            fire: '#ea580c',
+                            medical: '#dc2626',
+                            dark: '#070c18'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Leaflet CSS & JS (v1.9.4 Pinned) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Pinned Exact Lucide Icons (v0.469.0) -->
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- Mobile & PWA Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ResQ360">
+    <meta name="theme-color" content="#070c18">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='25' fill='%23dc2626'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' font-size='55'>🚨</text></svg>">
+
+    <!-- Modular Stylesheets loaded via non-blocking <link> tags (replaces @import waterfall) -->
+    <link rel="stylesheet" href="./css/themes.css">
+    <link rel="stylesheet" href="./css/components.css">
+    <link rel="stylesheet" href="./css/map-markers.css">
+    <link rel="stylesheet" href="./css/modals.css">
+    <link rel="stylesheet" href="./styles.css">
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(regs => {
+                for (let r of regs) r.update();
+            });
+        }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-500 selection:text-white pb-16 antialiased">
+
+    <!-- Screen Flash Wrapper for Active SOS -->
+    <div id="sosScreenFlash" class="fixed inset-0 pointer-events-none z-50 transition-all duration-300"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TOP TACTICAL NAVIGATION BAR                                           -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-40 border-b border-[var(--border-primary)] bg-[var(--bg-header)] backdrop-blur-xl px-4 py-2.5 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+            
+            <!-- App Branding -->
+            <div class="flex items-center gap-3">
+                <div class="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-red-600 via-orange-600 to-blue-600 shadow-lg shadow-red-900/30 ring-1 ring-white/20 flex-shrink-0">
+                    <i data-lucide="shield-alert" class="w-5 h-5 text-white animate-pulse"></i>
+                    <span class="absolute -top-1 -right-1 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                    </span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-black tracking-tight flex items-center gap-1 text-[var(--text-primary)]">
+                            RESQ<span class="text-red-500">360</span>
+                        </h1>
+                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-500 uppercase tracking-wide">PRO DISPATCH</span>
+                    </div>
+                    <p class="text-[11px] text-[var(--text-muted)] font-medium hidden sm:block">Tactical Emergency Response & Public Safety Network</p>
+                </div>
+            </div>
+
+            <!-- Header Quick Actions & Dynamic Controls -->
+            <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end">
+                
+                <!-- Dynamic Theme Switcher Dropdown -->
+                <div class="relative">
+                    <button id="themeDropdownBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-[var(--border-highlight)] text-xs font-semibold text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px]" title="Switch UI Theme">
+                        <i data-lucide="palette" class="w-4 h-4 text-blue-400"></i>
+                        <span id="currentThemeLabel" class="hidden md:inline">Midnight</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[var(--text-muted)]"></i>
+                    </button>
+
+                    <!-- Theme Menu (Replaced unsupported Tailwind animate-in with .modal-enter) -->
+                    <div id="themeMenu" class="absolute right-0 mt-2 w-48 rounded-2xl glass-panel p-1.5 shadow-2xl z-50 hidden modal-enter">
+                        <button data-set-theme="dark" class="theme-opt w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left hover:bg-[var(--bg-card-subtle)] text-[var(--text-primary)] transition min-h-[44px]">
+                            <span class="text-base">🌙</span> Tactical Midnight
+                        </button>
+                        <button data-set-theme="light" class="theme-opt w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left hover:bg-[var(--bg-card-subtle)] text-[var(--text-primary)] transition min-h-[44px]">
+                            <span class="text-base">☀️</span> Clinical Light
+                        </button>
+                        <button data-set-theme="oled" class="theme-opt w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left hover:bg-[var(--bg-card-subtle)] text-[var(--text-primary)] transition min-h-[44px]">
+                            <span class="text-base">⬛</span> OLED Pitch Black
+                        </button>
+                        <button data-set-theme="stealth" class="theme-opt w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left hover:bg-[var(--bg-card-subtle)] text-[var(--text-primary)] transition min-h-[44px]">
+                            <span class="text-base">🛡️</span> Cyber Ops
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GPS Location Pill -->
+                <button id="headerLocationBtn" title="Click to refresh GPS location" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-[var(--border-highlight)] text-xs text-[var(--text-secondary)] transition active:scale-95 shadow-sm min-h-[44px]">
+                    <i data-lucide="crosshair" class="w-4 h-4 text-blue-500 animate-spin-slow"></i>
+                    <span id="headerLocationText" class="max-w-[110px] sm:max-w-[160px] truncate font-medium">Nagpur, MH</span>
+                </button>
+
+                <!-- Supabase Backend Status Pill -->
+                <button id="supabaseStatusBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500/40 text-xs font-semibold text-[var(--text-secondary)] transition shadow-sm min-h-[44px]" title="Supabase Database Status">
+                    <span id="supabaseStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm"></span>
+                    <span id="supabaseStatusLabel" class="hidden md:inline">Demo Mode</span>
+                    <i data-lucide="database" class="w-4 h-4 text-[var(--text-muted)]"></i>
+                </button>
+
+                <!-- Profile / Medical ID -->
+                <button id="profileBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px]" title="Medical ID & Profile">
+                    <i data-lucide="clipboard-plus" class="w-4 h-4 text-emerald-500"></i>
+                    <span id="profileBtnLabel" class="hidden sm:inline">Medical ID</span>
+                </button>
+
+                <!-- Tactical Security PIN / Vault -->
+                <button id="securityVaultBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] hover:border-amber-500/40 text-xs font-semibold text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px]" title="Tactical Security Vault & PIN Lock">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+                    <span class="hidden sm:inline">Vault</span>
+                </button>
+
+                <!-- Mobile Phone Access / QR Code -->
+                <button id="mobileHostBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600/20 to-purple-600/20 hover:from-blue-600/30 hover:to-purple-600/30 border border-blue-500/40 text-xs font-bold text-blue-300 transition active:scale-95 shadow-sm min-h-[44px]" title="Run & Install on Mobile Phone">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-blue-400"></i>
+                    <span class="hidden sm:inline">Mobile App</span>
+                </button>
+
+                <!-- Auth (Login/Logout) -->
+                <button id="authBtn" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 border border-red-500/50 text-xs font-bold text-white shadow-md shadow-red-950/40 transition active:scale-95 min-h-[44px]">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span id="authBtnLabel">Sign In</span>
+                </button>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN APPLICATION DASHBOARD                                            -->
+    <!-- ===================================================================== -->
+    <main class="max-w-7xl mx-auto px-4 py-4 w-full flex-1 flex flex-col gap-5">
+
+        <!-- 1. TACTICAL GPS TELEMETRY & STATUS HUD -->
+        <div class="glass-panel rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5 min-w-0">
+                <div class="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500 mt-0.5 shadow-sm flex-shrink-0">
+                    <i data-lucide="map-pin" class="w-6 h-6 animate-pulse"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-blue-500 font-mono">LIVE GPS TELEMETRY</span>
+                        <span id="locationAccuracyBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                            ⚡ Live GPS (±10m)
+                        </span>
+                        <button id="copyCoordsBtn" title="Copy GPS Coordinates to Clipboard" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-blue-500 text-[var(--text-secondary)] flex items-center gap-1 transition min-h-[32px]">
+                            <i data-lucide="copy" class="w-3 h-3"></i> Copy GPS
+                        </button>
+                    </div>
+                    <p id="currentAddressDisplay" class="text-sm font-bold text-[var(--text-primary)] mt-1 truncate">
+                        Nagpur, Maharashtra, India
+                    </p>
+                    <p id="coordinatesDisplay" class="text-xs text-[var(--text-muted)] font-mono mt-0.5">
+                        Lat: 21.14580 | Lng: 79.08820
+                    </p>
+                </div>
+            </div>
+
+            <!-- Quick Telemetry Action Buttons -->
+            <div class="flex items-center gap-2 self-end sm:self-center w-full sm:w-auto justify-end flex-wrap sm:flex-nowrap">
+                <button id="searchLocationModalBtn" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px]">
+                    <i data-lucide="search" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Search City</span>
+                </button>
+                <button id="refreshGpsBtn" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px]">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-blue-400"></i>
+                    <span>Refresh GPS</span>
+                </button>
+                <a id="openGoogleMapsBtn" href="#" target="_blank" rel="noopener" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px]">
+                    <i data-lucide="external-link" class="w-4 h-4 text-[var(--text-muted)]"></i>
+                    <span>Maps Satellite</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- 2. THE 3 PRO EMERGENCY SOS BUTTONS -->
+        <section>
+            <div class="flex items-center justify-between mb-3 px-1">
+                <div class="flex items-center gap-2">
+                    <span class="flex h-2.5 w-2.5 rounded-full bg-red-500 animate-ping"></span>
+                    <h2 class="text-xs font-black uppercase tracking-widest text-[var(--text-secondary)] font-mono">
+                        TACTICAL SOS DISPATCH CONTROLS (SHIFT+KEY OR 1s HOLD)
+                    </h2>
+                </div>
+                <span class="text-xs text-[var(--text-muted)] font-medium hidden sm:inline">
+                    Tap to trigger automatic call & alert saved contacts
+                </span>
+            </div>
+
+            <!-- 3 Grid SOS Buttons -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- SOS 1: POLICE SOS BUTTON -->
+                <div id="btnSosPolice" class="sos-btn sos-btn-police p-5 sm:p-6 flex flex-col justify-between min-h-[160px] group cursor-pointer" tabindex="0" role="button" aria-label="Trigger Police SOS">
+                    <div class="btn-ripple-wave"></div>
+                    <div class="flex items-start justify-between relative z-10">
+                        <div class="p-2.5 rounded-2xl bg-blue-500/20 backdrop-blur-md border border-blue-400/40 text-blue-300 shadow-lg shadow-blue-900/40 flex items-center justify-center">
+                            <svg viewBox="0 0 36 36" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M18 3L4 8v10c0 10.5 6 15 14 17 8-2 14-6.5 14-17V8L18 3z" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+                                <path d="M18 10l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7L18 10z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.2"/>
+                            </svg>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-blue-950/80 border border-blue-400/50 text-[11px] font-bold uppercase tracking-wider text-blue-200 font-mono shadow-sm">
+                            HOTLINE: 100 / 112
+                        </span>
+                    </div>
+
+                    <div class="relative z-10 mt-4">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xl font-black text-white tracking-wide">POLICE SOS</h3>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                        <p class="text-xs text-blue-100/90 font-medium mt-0.5">
+                            Calls nearest police station & broadcasts live GPS to contacts
+                        </p>
+                    </div>
+                </div>
+
+                <!-- SOS 2: FIRE BRIGADE SOS BUTTON -->
+                <div id="btnSosFire" class="sos-btn sos-btn-fire p-5 sm:p-6 flex flex-col justify-between min-h-[160px] group cursor-pointer" tabindex="0" role="button" aria-label="Trigger Fire Brigade SOS">
+                    <div class="btn-ripple-wave"></div>
+                    <div class="flex items-start justify-between relative z-10">
+                        <div class="p-2.5 rounded-2xl bg-orange-500/20 backdrop-blur-md border border-orange-400/40 text-orange-300 shadow-lg shadow-orange-900/40 flex items-center justify-center">
+                            <svg viewBox="0 0 36 36" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M18 3L4 8v10c0 10.5 6 15 14 17 8-2 14-6.5 14-17V8L18 3z" fill="#7c2d12" stroke="#fb923c" stroke-width="2"/>
+                                <path d="M18 9c0 4.5-4 6-4 10a4 4 0 008 0c0-4-4-5.5-4-10z" fill="#ea580c"/>
+                                <path d="M18 14c0 2.5-2 3.5-2 5.5a2 2 0 004 0c0-2-2-3-2-5.5z" fill="#fde047"/>
+                            </svg>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-orange-950/80 border border-orange-400/50 text-[11px] font-bold uppercase tracking-wider text-orange-200 font-mono shadow-sm">
+                            HOTLINE: 101 / 112
+                        </span>
+                    </div>
+
+                    <div class="relative z-10 mt-4">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xl font-black text-white tracking-wide">FIRE BRIGADE SOS</h3>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                        <p class="text-xs text-orange-100/90 font-medium mt-0.5">
+                            Dispatches fire & hazmat command & broadcasts live GPS
+                        </p>
+                    </div>
+                </div>
+
+                <!-- SOS 3: MEDICAL / HOSPITAL SOS BUTTON -->
+                <div id="btnSosMedical" class="sos-btn sos-btn-medical p-5 sm:p-6 flex flex-col justify-between min-h-[160px] group cursor-pointer" tabindex="0" role="button" aria-label="Trigger Medical SOS">
+                    <div class="btn-ripple-wave"></div>
+                    <div class="flex items-start justify-between relative z-10">
+                        <div class="p-2.5 rounded-2xl bg-red-500/20 backdrop-blur-md border border-red-400/40 text-red-300 shadow-lg shadow-red-900/40 flex items-center justify-center">
+                            <svg viewBox="0 0 36 36" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M18 3L4 8v10c0 10.5 6 15 14 17 8-2 14-6.5 14-17V8L18 3z" fill="#881337" stroke="#f43f5e" stroke-width="2"/>
+                                <rect x="15" y="10" width="6" height="16" rx="2" fill="#ffffff"/>
+                                <rect x="10" y="15" width="16" height="6" rx="2" fill="#ffffff"/>
+                            </svg>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-red-950/80 border border-red-400/50 text-[11px] font-bold uppercase tracking-wider text-red-200 font-mono shadow-sm">
+                            HOTLINE: 102 / 108
+                        </span>
+                    </div>
+
+                    <div class="relative z-10 mt-4">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-xl font-black text-white tracking-wide">MEDICAL SOS</h3>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-white/80 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                        <p class="text-xs text-red-100/90 font-medium mt-0.5">
+                            Calls trauma unit/ambulance & shares Blood Group & Medical ID
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 3. INTERACTIVE RESCUE MAP & NEARBY SERVICES GRID -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1 min-h-[460px]">
+            
+            <!-- Main Tactical Map (Spans 2 columns on desktop) -->
+            <div class="lg:col-span-2 glass-panel rounded-3xl p-3 flex flex-col min-h-[380px] lg:min-h-[500px] relative overflow-hidden">
+                
+                <!-- Map Header Toolbar -->
+                <div class="flex items-center justify-between gap-2 p-2 pb-3 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button data-filter="all" class="filter-chip active-filter px-3 py-1.5 rounded-xl bg-blue-600 text-white border border-blue-400 text-xs font-bold transition active:scale-95 shadow-sm min-h-[44px]">
+                            All Units
+                        </button>
+                        <button data-filter="police" class="filter-chip px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-white transition active:scale-95 min-h-[44px]">
+                            👮 Police
+                        </button>
+                        <button data-filter="fire" class="filter-chip px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-white transition active:scale-95 min-h-[44px]">
+                            🚒 Fire
+                        </button>
+                        <button data-filter="medical" class="filter-chip px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] text-xs font-semibold text-[var(--text-secondary)] hover:text-white transition active:scale-95 min-h-[44px]">
+                            🏥 Hospitals
+                        </button>
+                    </div>
+
+                    <!-- Radius Selector & Recenter Button -->
+                    <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] text-xs font-semibold min-h-[44px]">
+                            <i data-lucide="radar" class="w-4 h-4 text-emerald-400"></i>
+                            <select id="radiusSelect" class="bg-transparent text-[var(--text-primary)] font-semibold focus:outline-none cursor-pointer">
+                                <option value="1000" class="bg-slate-900">1 km</option>
+                                <option value="3000" class="bg-slate-900">3 km</option>
+                                <option value="5000" selected class="bg-slate-900">5 km</option>
+                                <option value="10000" class="bg-slate-900">10 km</option>
+                                <option value="20000" class="bg-slate-900">20 km</option>
+                            </select>
+                        </div>
+
+                        <button id="mapRecenterBtn" title="Center on My Location" class="p-2.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-[var(--text-primary)] transition active:scale-95 shadow-sm min-h-[44px] min-w-[44px] flex items-center justify-center">
+                            <i data-lucide="locate-fixed" class="w-4 h-4 text-blue-400"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Leaflet Map Container -->
+                <div class="relative w-full flex-1 rounded-2xl overflow-hidden min-h-[340px]">
+                    <div id="map" class="w-full h-full min-h-[340px] z-10"></div>
+
+                    <!-- Floating Telemetry HUD on Map -->
+                    <div class="movement-telemetry-hud">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div id="telemetryPill" class="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-[var(--bg-secondary)]/95 backdrop-blur-md border border-[var(--border-primary)] shadow-xl text-xs font-mono text-[var(--text-primary)]">
+                                <div id="motionDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></div>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-[var(--text-muted)] uppercase">Speed:</span>
+                                    <span id="telemetrySpeed" class="font-bold text-cyan-400">0.0 km/h</span>
+                                </div>
+                                <div class="h-3 w-[1px] bg-[var(--border-primary)]"></div>
+                                <div class="flex items-center gap-1">
+                                    <span id="telemetryCompassIcon" class="inline-block transition-transform duration-300" style="transform: rotate(0deg);">🧭</span>
+                                    <span id="telemetryHeading" class="font-bold text-blue-400">N (0°)</span>
+                                </div>
+                                <div class="h-3 w-[1px] bg-[var(--border-primary)]"></div>
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10px] text-[var(--text-muted)] uppercase">Dist:</span>
+                                    <span id="telemetryDistance" class="font-bold text-emerald-400">0 m</span>
+                                </div>
+                            </div>
+
+                            <!-- Live Tracking / Simulation Toggles -->
+                            <div class="flex items-center gap-1.5">
+                                <button id="toggleFollowBtn" title="Auto-center map on your live movement" class="px-3 py-2 rounded-2xl bg-blue-600/90 text-white border border-blue-400 text-xs font-semibold shadow-xl flex items-center gap-1.5 transition active:scale-95 min-h-[44px]">
+                                    <i data-lucide="crosshair" class="w-4 h-4 text-white"></i>
+                                    <span id="followBtnText">Follow ON</span>
+                                </button>
+                                <button id="toggleSimBtn" title="Simulate Movement along a route to test live tracking" class="px-3 py-2 rounded-2xl bg-[var(--bg-secondary)]/95 backdrop-blur-md border border-[var(--border-primary)] text-xs font-semibold text-cyan-400 hover:border-cyan-400 transition shadow-xl flex items-center gap-1.5 min-h-[44px]">
+                                    <i data-lucide="footprints" class="w-4 h-4 text-cyan-400"></i>
+                                    <span id="simBtnText">Simulate Move</span>
+                                </button>
+                                <button id="clearTrailBtn" title="Clear Movement Trail" class="p-2.5 rounded-2xl bg-[var(--bg-secondary)]/95 backdrop-blur-md border border-[var(--border-primary)] text-xs text-[var(--text-muted)] hover:text-red-400 hover:border-red-400/50 transition shadow-xl hidden sm:flex items-center justify-center min-h-[44px] min-w-[44px]">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating Locate Me Button -->
+                    <button id="mapFloatingLocateBtn" title="Find & Center My Live Location" class="absolute bottom-16 right-4 z-[400] flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-2xl shadow-blue-900/60 border border-blue-400 transition-all hover:scale-105 active:scale-95 min-h-[44px]">
+                        <i data-lucide="locate-fixed" class="w-4 h-4 text-white animate-pulse"></i>
+                        <span>Locate Me</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Nearby Facilities & Home Contacts -->
+            <div class="flex flex-col gap-4">
+                
+                <!-- Nearby Facilities List -->
+                <div class="glass-panel rounded-3xl p-4 flex flex-col flex-1">
+                    <div class="flex items-center justify-between pb-2 border-b border-[var(--border-primary)]">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="navigation" class="w-4 h-4 text-emerald-400"></i>
+                            <h3 class="font-black text-xs uppercase tracking-wider text-[var(--text-primary)] font-mono">
+                                NEARBY EMERGENCY SERVICES
+                            </h3>
+                        </div>
+                        <span id="nearestCountBadge" class="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[var(--bg-card-subtle)] text-emerald-400 border border-[var(--border-primary)]">
+                            Scanning...
+                        </span>
+                    </div>
+
+                    <div id="facilityCardsContainer" class="flex-1 overflow-y-auto max-h-[290px] lg:max-h-[340px] space-y-2.5 mt-3 pr-1">
+                        <!-- Populated dynamically via uiRenderer.js with XSS protection -->
+                    </div>
+                </div>
+
+                <!-- Saved Home Emergency Contacts -->
+                <div class="glass-panel rounded-3xl p-4 flex flex-col">
+                    <div class="flex items-center justify-between pb-2 border-b border-[var(--border-primary)]">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+                            <h3 class="font-black text-xs uppercase tracking-wider text-[var(--text-primary)] font-mono">
+                                HOME EMERGENCY CONTACTS
+                            </h3>
+                        </div>
+                        <button id="openContactModalBtn" class="flex items-center gap-1 text-[11px] font-bold text-blue-400 hover:text-blue-300 transition min-h-[44px] px-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>+ Add</span>
+                        </button>
+                    </div>
+
+                    <div id="homeContactsContainer" class="space-y-2.5 mt-3 max-h-[210px] overflow-y-auto pr-1">
+                        <!-- Populated dynamically via uiRenderer.js with XSS protection -->
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ACTIVE SOS EMERGENCY MODAL & COUNTDOWN OVERLAY                        -->
+    <!-- ===================================================================== -->
+    <div id="sosActiveModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg bg-[var(--bg-secondary)] border-2 border-red-500/80 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-red-950 relative overflow-hidden modal-enter">
+            
+            <!-- Modal Background Glow -->
+            <div class="absolute -top-24 -right-24 w-60 h-60 bg-red-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- Header & Abort Button -->
+            <div class="flex items-center justify-between pb-3.5 border-b border-[var(--border-primary)]">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-3xl" id="sosModalIcon">🚨</span>
+                    <div>
+                        <span id="sosModalBadge" class="text-[10px] font-bold font-mono uppercase tracking-wider text-red-400">EMERGENCY ACTIVATION</span>
+                        <h2 id="sosModalTitle" class="text-lg font-black text-[var(--text-primary)]">POLICE SOS TRIGGERED</h2>
+                    </div>
+                </div>
+
+                <button id="sosAbortBtn" class="px-3.5 py-2 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-bold text-[var(--text-secondary)] transition active:scale-95 min-h-[44px]">
+                    ✕ Cancel SOS
+                </button>
+            </div>
+
+            <!-- Countdown / Urgent Action Box -->
+            <div class="text-center my-4 py-5 rounded-2xl bg-red-950/40 border border-red-800/60 relative">
+                <div id="sosCountdownContainer" class="flex flex-col items-center justify-center">
+                    <div class="relative w-20 h-20 flex items-center justify-center">
+                        <svg class="w-20 h-20 countdown-circle-svg">
+                            <circle class="countdown-circle-bg" cx="40" cy="40" r="34"></circle>
+                            <circle id="sosCountdownCircle" class="countdown-circle-bar" cx="40" cy="40" r="34" stroke-dasharray="213" stroke-dashoffset="0"></circle>
+                        </svg>
+                        <span id="sosCountdownNum" class="absolute text-3xl font-black text-white font-mono">3</span>
+                    </div>
+                    <p class="text-xs text-red-200 font-semibold mt-2">
+                        Connecting you to closest emergency responder...
+                    </p>
+                </div>
+
+                <div id="sosLiveTriggeredBox" class="hidden text-center">
+                    <div class="inline-flex p-3 rounded-full bg-red-600/20 text-red-400 mb-1 animate-bounce">
+                        <i data-lucide="phone-call" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-white">Emergency Call Dispatched</h3>
+                    <p class="text-xs text-red-300 mt-0.5" id="sosTargetFacilityName">Central Police Station</p>
+                </div>
+            </div>
+
+            <!-- Primary Action: Call Nearest Station Button -->
+            <div class="space-y-2.5">
+                <a id="sosDirectCallBtn" href="tel:100" class="w-full flex items-center justify-center gap-2.5 py-4 px-4 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-base shadow-xl shadow-red-950/70 transition active:scale-95 text-center min-h-[48px]">
+                    <i data-lucide="phone-outgoing" class="w-5 h-5"></i>
+                    <span id="sosDirectCallLabel">CALL NEAREST STATION (100)</span>
+                </a>
+
+                <!-- Alert All Saved Contacts via WhatsApp / SMS (Part 1 Bug 2c & 5) -->
+                <div id="sosContactsBroadcastList" class="mt-2.5">
+                    <!-- Populated dynamically via UIModals.renderBroadcastContacts -->
+                </div>
+            </div>
+
+            <!-- Siren and Alarm Controls -->
+            <div class="flex items-center justify-between mt-4 pt-3 border-t border-[var(--border-primary)] text-xs">
+                <button id="toggleSirenBtn" class="flex items-center gap-1.5 text-amber-400 hover:text-amber-300 font-semibold min-h-[44px]">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    <span id="sirenBtnText">Siren Alarm: Muted</span>
+                </button>
+                <span class="text-[11px] text-[var(--text-muted)] font-mono" id="sosTimestampText">--:--</span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- AUTHENTICATION MODAL (SIGN IN / SIGN UP)                              -->
+    <!-- ===================================================================== -->
+    <div id="authModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-7 shadow-2xl relative modal-enter">
+            <button id="closeAuthModalBtn" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center">✕</button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="p-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500">
+                    <i data-lucide="shield" class="w-7 h-7"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-black text-[var(--text-primary)]" id="authModalTitle">Sign In to ResQ360</h2>
+                    <p class="text-xs text-[var(--text-muted)]">Cloud sync for medical ID, home contacts & SOS incident logs</p>
+                </div>
+            </div>
+
+            <div class="flex p-1 bg-[var(--bg-card-subtle)] rounded-2xl mb-4 border border-[var(--border-primary)]">
+                <button id="tabSignIn" class="flex-1 py-2 text-xs font-bold rounded-xl bg-red-600 text-white transition min-h-[44px]">Sign In</button>
+                <button id="tabSignUp" class="flex-1 py-2 text-xs font-bold rounded-xl text-[var(--text-muted)] hover:text-white transition min-h-[44px]">Sign Up</button>
+            </div>
+
+            <div id="authAlert" class="mb-4 p-3 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-xs hidden font-medium"></div>
+
+            <form id="authForm" class="space-y-3.5">
+                <div id="signUpFields" class="space-y-3.5 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Full Legal Name</label>
+                        <input type="text" id="authFullName" placeholder="e.g. Ramesh Sharma" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-red-500 min-h-[44px]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Mobile Phone Number</label>
+                        <input type="tel" id="authPhone" placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-red-500 min-h-[44px]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Email Address</label>
+                    <input type="email" id="authEmail" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-red-500 min-h-[44px]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Password</label>
+                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-red-500 min-h-[44px]">
+                </div>
+
+                <button type="submit" id="authSubmitBtn" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs shadow-lg shadow-red-950/50 transition active:scale-95 cursor-pointer min-h-[44px]">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3.5 border-t border-[var(--border-primary)] text-center">
+                <button id="guestModeBtn" class="text-xs text-[var(--text-muted)] hover:text-white transition font-medium min-h-[44px] px-3">
+                    Continue in Guest Mode (Offline Lifeline Only)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PROFILE & MEDICAL ID MODAL                                            -->
+    <!-- ===================================================================== -->
+    <div id="profileModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto modal-enter">
+            <button id="closeProfileModalBtn" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center">✕</button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
+                    <i data-lucide="clipboard-plus" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-black text-[var(--text-primary)]">Emergency Medical ID</h2>
+                    <p class="text-xs text-[var(--text-muted)]">This vital information is sent automatically to trauma responders during a Medical SOS</p>
+                </div>
+            </div>
+
+            <div id="profileAlert" class="mb-4 p-3 rounded-xl text-xs hidden font-medium"></div>
+
+            <form id="profileForm" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Full Legal Name</label>
+                        <input type="text" id="profileFullName" placeholder="e.g. Ananya Deshmukh" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-500 min-h-[44px]">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Contact Phone</label>
+                        <input type="tel" id="profilePhone" placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-500 min-h-[44px]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Blood Group</label>
+                    <select id="profileBloodGroup" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-500 font-semibold cursor-pointer min-h-[44px]">
+                        <option value="" class="bg-slate-900">Select Blood Group</option>
+                        <option value="O+" class="bg-slate-900">O Positive (O+)</option>
+                        <option value="O-" class="bg-slate-900">O Negative (O-)</option>
+                        <option value="A+" class="bg-slate-900">A Positive (A+)</option>
+                        <option value="A-" class="bg-slate-900">A Negative (A-)</option>
+                        <option value="B+" class="bg-slate-900">B Positive (B+)</option>
+                        <option value="B-" class="bg-slate-900">B Negative (B-)</option>
+                        <option value="AB+" class="bg-slate-900">AB Positive (AB+)</option>
+                        <option value="AB-" class="bg-slate-900">AB Negative (AB-)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Allergies (Penicillin, Peanuts, Latex, etc.)</label>
+                    <input type="text" id="profileAllergies" placeholder="e.g. Penicillin, Sulfa Drugs" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-500 min-h-[44px]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Critical Medical Conditions / Emergency Notes</label>
+                    <textarea id="profileNotes" rows="2.5" placeholder="e.g. Asthma patient, Diabetic, Cardiac Pacemaker implant" class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-500"></textarea>
+                </div>
+
+                <button type="submit" id="profileSaveBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/50 transition active:scale-95 cursor-pointer min-h-[44px]">
+                    Save Medical ID
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ADD EMERGENCY CONTACT MODAL                                           -->
+    <!-- ===================================================================== -->
+    <div id="contactModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-7 shadow-2xl relative modal-enter">
+            <button id="closeContactModalBtn" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center">✕</button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-blue-400"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-black text-[var(--text-primary)]">Add Emergency Contact</h2>
+                    <p class="text-xs text-[var(--text-muted)]">This contact will receive instant live GPS coordinates during an SOS</p>
+                </div>
+            </div>
+
+            <div id="contactAlert" class="mb-4 p-3 rounded-xl bg-red-950/80 border border-red-800 text-red-300 text-xs hidden font-medium"></div>
+
+            <form id="contactForm" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Contact Name</label>
+                    <input type="text" id="contactName" required placeholder="e.g. Papa / Dr. Sharma" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500 min-h-[44px]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Phone Number (with Country Code)</label>
+                    <input type="tel" id="contactPhone" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500 min-h-[44px]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Relationship</label>
+                    <select id="contactRelationship" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500 font-semibold cursor-pointer min-h-[44px]">
+                        <option value="Family" class="bg-slate-900">Family (Parent / Spouse / Sibling)</option>
+                        <option value="Friend" class="bg-slate-900">Friend / Colleague</option>
+                        <option value="Doctor" class="bg-slate-900">Personal Doctor</option>
+                        <option value="Guardian" class="bg-slate-900">Legal Guardian</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <input type="checkbox" id="contactIsPrimary" class="w-4 h-4 rounded text-blue-600 focus:ring-0 cursor-pointer">
+                    <label for="contactIsPrimary" class="text-xs text-[var(--text-primary)] font-medium cursor-pointer">
+                        Mark as Primary Emergency Contact (Notified First)
+                    </label>
+                </div>
+
+                <button type="submit" id="saveContactBtn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-lg shadow-blue-950/50 transition active:scale-95 cursor-pointer min-h-[44px]">
+                    Add Contact
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SUPABASE CLOUD DATABASE CONFIGURATION MODAL                           -->
+    <!-- ===================================================================== -->
+    <div id="supabaseSettingsModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto modal-enter">
+            <button id="closeSupabaseModalBtn" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center">✕</button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                    <i data-lucide="database" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-black text-[var(--text-primary)]">Supabase Database Connection</h2>
+                    <p class="text-xs text-[var(--text-muted)]">Connect your free cloud database to sync contacts, Medical ID, and SOS logs across all devices</p>
+                </div>
+            </div>
+
+            <div id="supabaseConfigAlert" class="mb-4 p-3 rounded-xl text-xs hidden font-medium"></div>
+
+            <form id="supabaseConfigForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Supabase Project URL</label>
+                    <input type="text" id="supabaseUrlInput" placeholder="https://xyzcompany.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-emerald-500 min-h-[44px]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Supabase Anon Public API Key</label>
+                    <input type="password" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsIn..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-emerald-500 min-h-[44px]">
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="submit" id="saveSupabaseBtn" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-lg transition active:scale-95 min-h-[44px]">
+                        Save & Connect Database
+                    </button>
+                    <button type="button" id="clearSupabaseConfigBtn" class="px-4 py-3 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-semibold text-red-400 transition active:scale-95 min-h-[44px]">
+                        Disconnect
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MOBILE HOSTING & APP DOWNLOAD MODAL                                   -->
+    <!-- ===================================================================== -->
+    <div id="mobileModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-xl bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto modal-enter">
+            <button id="closeMobileModalBtn" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center">✕</button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+                    <i data-lucide="smartphone" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-black text-[var(--text-primary)]">Run & Install ResQ360 on Mobile Phone</h2>
+                    <p class="text-xs text-[var(--text-muted)]">Accessible anywhere on 4G/5G mobile data or local Wi-Fi</p>
+                </div>
+            </div>
+
+            <!-- QR Code & URL Card -->
+            <div class="p-4 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] flex flex-col sm:flex-row items-center gap-4">
+                <div class="p-2.5 rounded-2xl bg-white shadow-xl flex-shrink-0">
+                    <img id="mobileQrImage" src="" alt="Mobile QR Code" class="w-36 h-36">
+                </div>
+                <div class="space-y-3 min-w-0 w-full">
+                    <div>
+                        <span class="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block font-mono">Mobile LAN URL:</span>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <input type="text" id="mobileUrlDisplay" readonly class="w-full px-3 py-2 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-emerald-400 truncate focus:outline-none">
+                            <button id="copyMobileUrlBtn" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition active:scale-95 whitespace-nowrap min-h-[44px]">Copy</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block font-mono">MacBook / Laptop Localhost:</span>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <input type="text" id="macbookUrlDisplay" readonly class="w-full px-3 py-2 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-blue-400 truncate focus:outline-none">
+                            <button id="copyMacbookUrlBtn" class="px-3 py-2 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-tertiary)] border border-[var(--border-primary)] text-xs font-semibold text-white transition active:scale-95 whitespace-nowrap min-h-[44px]">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Free Cloud Hosting Guide (Permanent 24/7 Access without laptop) -->
+            <div class="mt-4 p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-200 space-y-2">
+                <span class="font-bold flex items-center gap-1.5">
+                    <span>🌐</span> Permanent Worldwide Access (No Laptop Required):
+                </span>
+                <p class="text-[11px] text-emerald-300/90 leading-relaxed">
+                    ResQ360 is a 100% client-side PWA with direct Supabase, OpenStreetMap, and Overpass API integration. You can host it for free on <strong>Netlify</strong> (<a href="https://app.netlify.com/drop" target="_blank" class="underline font-bold">app.netlify.com/drop</a> by dragging the folder) or <strong>Vercel</strong> (<code class="bg-black/50 px-1 py-0.5 rounded">npx vercel</code>) to get a free permanent HTTPS URL accessible from any phone 24/7 on 4G/5G mobile data.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APP LOCKSCREEN MODAL                                                  -->
+    <!-- ===================================================================== -->
+    <div id="appLockModal" class="fixed inset-0 z-[100] bg-black/95 backdrop-blur-3xl flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm rounded-3xl p-6 text-center space-y-5 modal-enter">
+            <div class="mx-auto w-16 h-16 rounded-3xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center text-3xl shadow-2xl">
+                🔒
+            </div>
+
+            <div>
+                <h2 class="text-xl font-black text-white">RESQ360 LOCKED</h2>
+                <p class="text-xs text-[var(--text-secondary)] mt-1">Enter Master Security PIN to unlock dashboard</p>
+            </div>
+
+            <div id="lockPinAlert" class="text-xs p-2.5 rounded-xl bg-red-950/80 border border-red-800 text-red-300 hidden font-semibold"></div>
+
+            <div id="lockPinDots" class="pin-digit-dots-container">
+                <div class="pin-digit-dot"></div>
+                <div class="pin-digit-dot"></div>
+                <div class="pin-digit-dot"></div>
+                <div class="pin-digit-dot"></div>
+            </div>
+
+            <div class="pin-numpad-grid">
+                <button type="button" class="pin-key-btn" data-key="1">1</button>
+                <button type="button" class="pin-key-btn" data-key="2">2</button>
+                <button type="button" class="pin-key-btn" data-key="3">3</button>
+                <button type="button" class="pin-key-btn" data-key="4">4</button>
+                <button type="button" class="pin-key-btn" data-key="5">5</button>
+                <button type="button" class="pin-key-btn" data-key="6">6</button>
+                <button type="button" class="pin-key-btn" data-key="7">7</button>
+                <button type="button" class="pin-key-btn" data-key="8">8</button>
+                <button type="button" class="pin-key-btn" data-key="9">9</button>
+                <button type="button" id="lockClearBtn" class="pin-key-btn text-xs font-bold text-slate-400">CLR</button>
+                <button type="button" class="pin-key-btn" data-key="0">0</button>
+                <button type="button" id="lockBackspaceBtn" class="pin-key-btn text-xs font-bold text-slate-400">⌫</button>
+            </div>
+
+            <button type="button" id="emergencyRemovePinBtn" class="w-full mt-3 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🔓 Remove Password & Unlock App</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SOS DISARM DU-RESS PIN MODAL                                          -->
+    <!-- ===================================================================== -->
+    <div id="sosDisarmModal" class="fixed inset-0 z-[110] bg-black/90 backdrop-blur-2xl flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-sm rounded-3xl p-6 text-center space-y-5 modal-enter">
+            <div class="mx-auto w-16 h-16 rounded-3xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-center text-3xl shadow-2xl">
+                🛡️
+            </div>
+
+            <div>
+                <h2 class="text-xl font-black text-white">DISARM ACTIVE SOS</h2>
+                <p class="text-xs text-red-300 mt-1">Enter Master PIN to silence alarm and cancel emergency dispatch</p>
+            </div>
+
+            <div id="disarmPinAlert" class="text-xs p-2.5 rounded-xl bg-red-950/80 border border-red-800 text-red-300 hidden font-semibold"></div>
+
+            <div id="disarmPinDots" class="pin-digit-dots-container">
+                <div class="pin-digit-dot"></div>
+                <div class="pin-digit-dot"></div>
+                <div class="pin-digit-dot"></div>
+                <div class="pin-digit-dot"></div>
+            </div>
+
+            <div class="pin-numpad-grid">
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="1">1</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="2">2</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="3">3</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="4">4</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="5">5</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="6">6</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="7">7</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="8">8</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="9">9</button>
+                <button type="button" id="disarmCancelBtn" class="pin-key-btn text-xs font-bold text-slate-400">ESC</button>
+                <button type="button" class="pin-key-btn danger-action" data-disarm-key="0">0</button>
+                <button type="button" id="disarmBackspaceBtn" class="pin-key-btn text-xs font-bold text-slate-400">⌫</button>
+            </div>
+
+            <button type="button" id="emergencyDisarmWithoutPinBtn" class="w-full mt-3 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <span>🔓 Cancel SOS & Remove Password</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TACTICAL SECURITY SETTINGS & PIN CONFIGURATION MODAL                  -->
+    <!-- ===================================================================== -->
+    <div id="securitySettingsModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-md bg-[var(--bg-secondary)] border border-[var(--border-primary)] rounded-3xl p-6 sm:p-7 shadow-2xl relative max-h-[90vh] overflow-y-auto modal-enter">
+            <button id="closeSecurityModalBtn" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center">✕</button>
+
+            <div class="flex items-center gap-3 mb-5">
+                <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-black text-[var(--text-primary)]">Security Vault & PIN</h2>
+                    <p class="text-xs text-[var(--text-muted)]">Configure Master PIN, App Lock & Anti-Duress protections</p>
+                </div>
+            </div>
+
+            <!-- Device Convenience Lock Notice (Part 1 Bug 4) -->
+            <div class="mb-4 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300">
+                <span class="font-bold">⚠️ Device Convenience Lock Notice:</span> This is a device-level convenience lock stored in your browser's local storage. It prevents casual tampering on this device, but is not strong enterprise hardware security.
+            </div>
+
+            <div class="space-y-4">
+                <!-- Toggle 1: App Lock -->
+                <div class="p-3.5 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-blue-400"></i>
+                            Require PIN to Open ResQ360
+                        </div>
+                        <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Locks app dashboard on launch and browser restart</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer min-h-[44px] flex items-center">
+                        <input type="checkbox" id="toggleAppLock" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+
+                <!-- Toggle 2: SOS Disarm PIN -->
+                <div class="p-3.5 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                            <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-red-400"></i>
+                            SOS Disarm PIN Verification
+                        </div>
+                        <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Requires PIN to abort active SOS or siren (anti-assailant)</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer min-h-[44px] flex items-center">
+                        <input type="checkbox" id="toggleDisarmPin" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-600"></div>
+                    </label>
+                </div>
+
+                <!-- Toggle 3: Vault Protection -->
+                <div class="p-3.5 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                            <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            Protect Medical ID & Contacts
+                        </div>
+                        <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Requires PIN before viewing or editing sensitive records</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer min-h-[44px] flex items-center">
+                        <input type="checkbox" id="toggleVaultProtection" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+
+                <!-- Change / Setup PIN Accordion Form (Part 1 Bug 4) -->
+                <div class="p-3.5 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] space-y-3">
+                    <h3 class="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+                        Configure / Change Master PIN
+                    </h3>
+
+                    <form id="changePinForm" class="space-y-2.5">
+                        <div id="currentPinContainer" class="hidden">
+                            <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Current PIN</label>
+                            <input type="password" id="currentPinInput" maxlength="8" placeholder="••••" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-amber-500 min-h-[44px]">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">New 4-8 Digit PIN</label>
+                                <input type="password" id="newPinInput" maxlength="8" placeholder="••••" required class="w-full px-3 py-2 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-amber-500 min-h-[44px]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Confirm PIN</label>
+                                <input type="password" id="confirmPinInput" maxlength="8" placeholder="••••" required class="w-full px-3 py-2 rounded-xl bg-black/40 border border-[var(--border-primary)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-amber-500 min-h-[44px]">
+                            </div>
+                        </div>
+
+                        <div id="changePinAlert" class="text-xs p-2.5 rounded-xl hidden font-semibold"></div>
+
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow transition active:scale-95 cursor-pointer min-h-[44px]">
+                            Save Master PIN
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Action Button: Lock Now & Remove PIN -->
+                <div class="pt-2 flex flex-col gap-2">
+                    <button type="button" id="lockNowBtn" class="w-full py-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Lock App Now</span>
+                    </button>
+                    <button type="button" id="removePinPermanentlyBtn" class="w-full py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/40 text-red-300 font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1.5 min-h-[44px] cursor-pointer">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Remove Password Completely</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SEARCH CITY / CUSTOM LOCATION MODAL                                   -->
+    <!-- ===================================================================== -->
+    <div id="locationSearchModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+        <div class="modal-card glass-panel w-full max-w-lg rounded-3xl p-6 relative border border-[var(--border-primary)] shadow-2xl space-y-4 modal-enter">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--border-primary)]">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                        <i data-lucide="map-pin" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-[var(--text-primary)]">Set / Search Location</h2>
+                        <p class="text-xs text-[var(--text-secondary)]">Search any city, locality, or landmark worldwide</p>
+                    </div>
+                </div>
+                <button type="button" id="closeLocationSearchModalBtn" class="p-2 rounded-xl text-[var(--text-muted)] hover:text-white hover:bg-white/10 transition min-h-[44px] min-w-[44px] flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Search Form -->
+            <form id="locationSearchForm" class="space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="locationSearchInput" placeholder="e.g. Mumbai, Delhi, Dharampeth Nagpur, Pune, Bangalore..." required class="w-full pl-10 pr-24 py-3 rounded-2xl bg-black/40 border border-[var(--border-primary)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-emerald-500 transition font-medium min-h-[44px]">
+                    <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow min-h-[36px]">
+                        Search
+                    </button>
+                </div>
+            </form>
+
+            <!-- Quick Presets -->
+            <div>
+                <span class="text-[11px] font-semibold text-[var(--text-muted)] block mb-1.5 uppercase tracking-wider font-mono">Quick Cities:</span>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-preset-city="Nagpur, Maharashtra" class="quick-city-preset px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition min-h-[36px]">
+                        Nagpur
+                    </button>
+                    <button type="button" data-preset-city="Mumbai, Maharashtra" class="quick-city-preset px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition min-h-[36px]">
+                        Mumbai
+                    </button>
+                    <button type="button" data-preset-city="Pune, Maharashtra" class="quick-city-preset px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition min-h-[36px]">
+                        Pune
+                    </button>
+                    <button type="button" data-preset-city="New Delhi, Delhi" class="quick-city-preset px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition min-h-[36px]">
+                        New Delhi
+                    </button>
+                    <button type="button" data-preset-city="Bengaluru, Karnataka" class="quick-city-preset px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition min-h-[36px]">
+                        Bengaluru
+                    </button>
+                    <button type="button" data-preset-city="Hyderabad, Telangana" class="quick-city-preset px-3 py-1.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-primary)] hover:border-emerald-500 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition min-h-[36px]">
+                        Hyderabad
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Results Container -->
+            <div id="locationSearchResults" class="max-h-52 overflow-y-auto space-y-1.5 pr-1 hidden">
+                <!-- Dynamically populated -->
+            </div>
+
+            <!-- Helpful Tips -->
+            <div class="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-300 flex items-start gap-2.5">
+                <i data-lucide="info" class="w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0"></i>
+                <div>
+                    <span class="font-bold">Tip:</span> You can also tap anywhere directly on the interactive map to place your rescue pin!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script (ES Module) -->
+    <script type="module" src="./app.js?v=5.0"></script>
+
+</body>
+</html>

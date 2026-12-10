@@ -1,0 +1,105 @@
+/* ============================================================================
+   ResQ360 - Tactical UI Components & SOS Controls (css/components.css)
+   ============================================================================ */
+
+/* 1. TACTILE SOS BUTTONS (POLICE, FIRE, HOSPITAL) */
+
+.sos-btn {
+    position: relative;
+    border-radius: 1.5rem;
+    transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+}
+
+.sos-btn:active {
+    transform: scale(0.97) translateY(2px);
+}
+
+/* Shimmer overlay effect */
+.sos-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.75s ease;
+    pointer-events: none;
+}
+
+.sos-btn:hover::after {
+    left: 150%;
+}
+
+/* 1. POLICE SOS BUTTON */
+.sos-btn-police {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #3b82f6 100%);
+    box-shadow: 0 12px 28px -6px var(--police-glow), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(147, 197, 253, 0.4);
+}
+.sos-btn-police:hover {
+    box-shadow: 0 18px 38px -4px var(--police-glow), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    transform: translateY(-3px);
+}
+
+/* 2. FIRE BRIGADE SOS BUTTON */
+.sos-btn-fire {
+    background: linear-gradient(135deg, #9a3412 0%, #c2410c 50%, #f97316 100%);
+    box-shadow: 0 12px 28px -6px var(--fire-glow), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(253, 186, 116, 0.4);
+}
+.sos-btn-fire:hover {
+    box-shadow: 0 18px 38px -4px var(--fire-glow), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    transform: translateY(-3px);
+}
+
+/* 3. MEDICAL / HOSPITAL SOS BUTTON */
+.sos-btn-medical {
+    background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #f43f5e 100%);
+    box-shadow: 0 12px 28px -6px var(--medical-glow), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(252, 165, 165, 0.4);
+}
+.sos-btn-medical:hover {
+    box-shadow: 0 18px 38px -4px var(--medical-glow), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    transform: translateY(-3px);
+}
+
+/* Button Internal Radar Sweep */
+.btn-ripple-wave {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 220%;
+    height: 220%;
+    background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 60%);
+    transform: translate(-50%, -50%) scale(0.6);
+    animation: ripple 3.2s infinite ease-out;
+    pointer-events: none;
+}
+
+@keyframes ripple {
+    0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+    50% { opacity: 0.35; }
+    100% { transform: translate(-50%, -50%) scale(1.4); opacity: 0; }
+}
+
+/* 2. CUSTOM SCROLLBARS */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-primary);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}

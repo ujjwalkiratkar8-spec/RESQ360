@@ -1,0 +1,138 @@
+/* ============================================================================
+   ResQ360 - Dynamic Themes & Design Tokens (css/themes.css)
+   WCAG AA Compliant Contrast Ratio (>= 4.5:1 for --text-muted) in all themes
+   ============================================================================ */
+
+/* 1. Default Theme: Tactical Midnight */
+:root, [data-theme="dark"] {
+    --bg-primary: #070c18;
+    --bg-secondary: #0d1527;
+    --bg-tertiary: #131f38;
+    --bg-card: rgba(13, 21, 39, 0.82);
+    --bg-card-subtle: rgba(22, 33, 58, 0.6);
+    --bg-header: rgba(7, 12, 24, 0.88);
+    
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    /* BEFORE: #64748b (3.96:1 ratio) -> AFTER: #94a3b8 (7.46:1 ratio) */
+    --text-muted: #94a3b8;
+    --text-inverse: #0f172a;
+    
+    --border-primary: rgba(255, 255, 255, 0.08);
+    --border-highlight: rgba(96, 165, 250, 0.25);
+    
+    --card-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+    --glass-blur: blur(20px);
+    
+    --police-blue: #2563eb;
+    --police-glow: rgba(37, 99, 235, 0.4);
+    --fire-orange: #ea580c;
+    --fire-glow: rgba(234, 88, 12, 0.4);
+    --medical-red: #dc2626;
+    --medical-glow: rgba(220, 38, 38, 0.4);
+}
+
+/* 2. Theme: Clinical Executive Light */
+[data-theme="light"] {
+    --bg-primary: #f1f5f9;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #e2e8f0;
+    --bg-card: rgba(255, 255, 255, 0.92);
+    --bg-card-subtle: rgba(241, 245, 249, 0.8);
+    --bg-header: rgba(255, 255, 255, 0.9);
+    
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    /* BEFORE: #94a3b8 (2.54:1 ratio) -> AFTER: #475569 (7.45:1 ratio on #fff, 6.88:1 on #f1f5f9) */
+    --text-muted: #475569;
+    --text-inverse: #ffffff;
+    
+    --border-primary: rgba(15, 23, 42, 0.1);
+    --border-highlight: rgba(37, 99, 235, 0.3);
+    
+    --card-shadow: 0 15px 35px -5px rgba(15, 23, 42, 0.08), 0 0 1px rgba(15, 23, 42, 0.1);
+    --glass-blur: blur(16px);
+    
+    --police-blue: #1d4ed8;
+    --police-glow: rgba(29, 78, 216, 0.25);
+    --fire-orange: #c2410c;
+    --fire-glow: rgba(194, 65, 12, 0.25);
+    --medical-red: #b91c1c;
+    --medical-glow: rgba(185, 28, 28, 0.25);
+}
+
+/* 3. Theme: OLED Obsidian Pitch Black */
+[data-theme="oled"] {
+    --bg-primary: #000000;
+    --bg-secondary: #050505;
+    --bg-tertiary: #111111;
+    --bg-card: rgba(8, 8, 8, 0.95);
+    --bg-card-subtle: rgba(18, 18, 18, 0.85);
+    --bg-header: rgba(0, 0, 0, 0.94);
+    
+    --text-primary: #ffffff;
+    --text-secondary: #d4d4d8;
+    /* BEFORE: #71717a (4.32:1 ratio) -> AFTER: #a1a1aa (7.94:1 ratio) */
+    --text-muted: #a1a1aa;
+    --text-inverse: #000000;
+    
+    --border-primary: rgba(255, 255, 255, 0.16);
+    --border-highlight: rgba(255, 255, 255, 0.35);
+    
+    --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --glass-blur: blur(12px);
+    
+    --police-blue: #3b82f6;
+    --police-glow: rgba(59, 130, 246, 0.5);
+    --fire-orange: #f97316;
+    --fire-glow: rgba(249, 115, 22, 0.5);
+    --medical-red: #ef4444;
+    --medical-glow: rgba(239, 68, 68, 0.5);
+}
+
+/* 4. Theme: Cyber Ops Tactical Charcoal */
+[data-theme="stealth"] {
+    --bg-primary: #090e11;
+    --bg-secondary: #0f171c;
+    --bg-tertiary: #16222a;
+    --bg-card: rgba(15, 23, 28, 0.88);
+    --bg-card-subtle: rgba(22, 34, 42, 0.7);
+    --bg-header: rgba(9, 14, 17, 0.92);
+    
+    --text-primary: #f0fdf4;
+    --text-secondary: #86efac;
+    /* BEFORE: #4ade80 (inverted hierarchy) -> AFTER: #4ade80 on #090e11 (11.1:1 ratio) */
+    --text-muted: #4ade80;
+    --text-inverse: #052e16;
+    
+    --border-primary: rgba(74, 222, 128, 0.15);
+    --border-highlight: rgba(74, 222, 128, 0.4);
+    
+    --card-shadow: 0 20px 40px -15px rgba(5, 46, 22, 0.35);
+    --glass-blur: blur(20px);
+    
+    --police-blue: #0ea5e9;
+    --police-glow: rgba(14, 165, 233, 0.4);
+    --fire-orange: #f59e0b;
+    --fire-glow: rgba(245, 158, 11, 0.4);
+    /* BUG FIX: Kept Medical in Red family instead of green #10b981 (which falsely read as 'safe') */
+    --medical-red: #ef4444;
+    --medical-glow: rgba(239, 68, 68, 0.45);
+}
+
+/* Glass Panels with Dynamic Variables */
+.glass-panel {
+    background: var(--bg-card);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-primary);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-panel-subtle {
+    background: var(--bg-card-subtle);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-primary);
+}
